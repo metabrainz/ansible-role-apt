@@ -9,10 +9,13 @@ apt_default_mirrors:
     x86_64: http://archive.ubuntu.com/ubuntu
     default: http://ports.ubuntu.com/ubuntu-ports
 
+# Set apt_mirror_override (non-empty) to use a different mirror than the defaults above.
 apt_mirror: >-
   {{
-    apt_default_mirrors[ansible_distribution][ansible_architecture] |
-    d(apt_default_mirrors[ansible_distribution]['default'])
+    apt_mirror_override | d(
+      apt_default_mirrors[ansible_distribution][ansible_architecture] | d(apt_default_mirrors[ansible_distribution]['default']),
+      true
+    )
   }}
 
 apt_default_repositories:

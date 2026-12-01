@@ -24,6 +24,21 @@ apt_repositories: >-
 apt_group_repositories: []
 apt_host_repositories: []
 
+# Mirror lists for apt's mirror+file: transport, written to
+# /etc/apt/mirrors/<name>.txt. apt tries the mirrors in order and falls back to
+# the next one when a download fails. Use "mirror+file:/etc/apt/mirrors/<name>.txt"
+# as a repository URI. Each item: name, mirrors (list of URLs).
+apt_mirror_lists: []
+# Mirrors whose one-line entries are removed from the apt_repositories_file
+# (the default mirror is always removed when apt_mirror_override is set).
+apt_stale_mirrors: []
+
+# DEB822 sources, written to /etc/apt/sources.list.d/<name>.sources.
+# Each item: name, uris, suites, components, signed_by (all required).
+apt_deb822_sources: []
+# Files in /etc/apt/sources.list.d to remove (e.g. the stock ubuntu.sources).
+apt_deb822_absent_files: []
+
 apt_configuration_file: "{{ apt_configuration_directory }}/99ansible"
 # apt_configuration_file_owner:
 # apt_configuration_file_group:

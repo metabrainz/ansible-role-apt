@@ -56,6 +56,40 @@
       - "{{ apt_group_repository_keys }}"
       - "{{ apt_host_repository_keys }}"
 
+- name: Ensure apt mirrors directory exists
+  ansible.builtin.file:
+    path: /etc/apt/mirrors
+    mode: "0755"
+    state: directory
+  when: apt_mirror_lists | length > 0
+
+- name: Install apt mirror lists
+  ansible.builtin.copy:
+    dest: "/etc/apt/mirrors/{{ item.name }}.txt"
+    content: |
+      # Ansible managed
+      {% for mirror in item.mirrors %}
+      {{ mirror }}
+      {% endfor %}
+    mode: "0644"
+  loop: "{{ apt_mirror_lists }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Remove stale one-line entries for the default and other replaced mirrors
+  ansible.builtin.lineinfile:
+    path: "/etc/apt/sources.list.d/{{ apt_repositories_file }}.list"
+    regexp: "^deb {{ item | regex_escape }}(-security)?\\s"
+    state: absent
+  loop: "{{ [_default_mirror] + apt_stale_mirrors }}"
+  vars:
+    _default_mirror: >-
+      {{
+        apt_default_mirrors[ansible_distribution][ansible_architecture] |
+        d(apt_default_mirrors[ansible_distribution]['default'])
+      }}
+  when: apt_mirror_override | d('') | length > 0
+
 - name: Configure apt repositories
   ansible.builtin.apt_repository:
     repo: "{{ item.repo if item is mapping else item }}"
@@ -71,6 +105,21 @@
       - "{{ apt_repositories }}"
       - "{{ apt_group_repositories }}"
       - "{{ apt_host_repositories }}"
+
+- name: Install DEB822 apt sources
+  ansible.builtin.template:
+    src: etc/apt/sources.list.d/deb822.sources.j2
+    dest: "/etc/apt/sources.list.d/{{ item.name }}.sources"
+    mode: "0644"
+  loop: "{{ apt_deb822_sources }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Remove unwanted DEB822 apt sources
+  ansible.builtin.file:
+    path: "/etc/apt/sources.list.d/{{ item }}"
+    state: absent
+  loop: "{{ apt_deb822_absent_files }}"
 
 - name: Update apt cache and perform an upgrade if requested
   ansible.builtin.apt:
